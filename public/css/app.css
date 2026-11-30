@@ -1850,6 +1850,21 @@ a.linha-recente > .icone { color: var(--texto-3); flex-shrink: 0; }
 .paleta-item:nth-child(n+6) { animation-delay: 120ms; }
 .alerta { animation: desce 360ms var(--ease) backwards; }
 
+/* ---- outras telas ---- */
+.config-grade > * { animation: cartao-entra 460ms var(--ease) backwards; }
+.config-grade > :nth-child(2) { animation-delay: 60ms; }
+.config-grade > :nth-child(3) { animation-delay: 120ms; }
+.config-grade > :nth-child(n+4) { animation-delay: 170ms; }
+.vazio-estado { animation: subir 520ms var(--ease) backwards; }
+.vazio-estado > .icone:first-child { animation: flutuar 3.2s ease-in-out 500ms infinite; }
+.visualizador-corpo .folha-grande { animation: aparecer 420ms var(--ease); }
+.editor-elemento { animation: pop-leve 360ms var(--ease-mola); }
+.editor-elemento .alca, .editor-elemento .remover-el { animation: pop 300ms var(--ease-mola); }
+.editor-miniaturas button { transition: border-color var(--transicao), color var(--transicao), background var(--transicao), transform 220ms var(--ease-mola); }
+.editor-miniaturas button:active { transform: scale(0.95); }
+.assinatura-guardada { animation: pop-leve 380ms var(--ease-mola) backwards; transition: transform 260ms var(--ease-mola), border-color var(--transicao), box-shadow var(--transicao); }
+.assinatura-guardada:hover { transform: translateY(-2px); }
+
 /* ---- celular ---- */
 /* toque: sem o retângulo azul do navegador (o retorno do toque é a animação) */
 * { -webkit-tap-highlight-color: transparent; }
