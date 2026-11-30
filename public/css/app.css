@@ -1851,6 +1851,9 @@ a.linha-recente > .icone { color: var(--texto-3); flex-shrink: 0; }
 .alerta { animation: desce 360ms var(--ease) backwards; }
 
 /* ---- celular ---- */
+/* toque: sem o retângulo azul do navegador (o retorno do toque é a animação) */
+* { -webkit-tap-highlight-color: transparent; }
+
 .abas-movel .aba { position: relative; transition: color var(--transicao), transform 220ms var(--ease-mola); }
 .abas-movel .aba::before {
   content: ""; position: absolute; top: 3px; left: 50%;
