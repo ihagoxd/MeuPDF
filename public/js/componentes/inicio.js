@@ -2,14 +2,14 @@ import { html, useState, useEffect, useRef, cx, preferencias, tamanho, dataRelat
 import { Icone } from '../icones.js';
 import { CATEGORIAS, FERRAMENTAS, POR_ID, buscar, indisponivel } from '../catalogo.js';
 import { useLoja, api, avisar } from '../loja.js';
-import { ir, Ladrilho, IconeArquivo, ehCampoDeTexto, Credito } from './base.js';
+import { ir, Ladrilho, IconeArquivo, ehCampoDeTexto } from './base.js';
 
-function CartaoFerramenta({ f, favorita, aoFavoritar, motivo }) {
+function CartaoFerramenta({ f, favorita, aoFavoritar, motivo, i = 0 }) {
   const abrir = () => {
     if (motivo) { avisar(motivo, 'aviso', { titulo: f.titulo }); return; }
     ir(`/f/${f.id}`);
   };
-  return html`<div class=${cx('cartao-ferramenta', motivo && 'indisponivel')} style=${`--cor:${f.cor}`}
+  return html`<div class=${cx('cartao-ferramenta', motivo && 'indisponivel')} style=${`--cor:${f.cor};--i:${Math.min(i, 14)}`}
       role="button" tabIndex="0" onClick=${abrir}
       onKeyDown=${(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } }}
       title=${motivo || f.descricao}>
@@ -69,7 +69,7 @@ export function Inicio({ categoria, aoCategoria }) {
   };
 
   const achadas = buscar(busca, categoria ? FERRAMENTAS.filter((f) => f.categoria === categoria) : FERRAMENTAS);
-  const cartao = (f) => html`<${CartaoFerramenta} key=${f.id} f=${f} favorita=${favoritas.includes(f.id)}
+  const cartao = (f, i) => html`<${CartaoFerramenta} key=${f.id} f=${f} i=${i} favorita=${favoritas.includes(f.id)}
     aoFavoritar=${alternarFavorita} motivo=${indisponivel(f, cap)} />`;
 
   const mostrandoTudo = !busca && !categoria;
@@ -110,6 +110,7 @@ export function Inicio({ categoria, aoCategoria }) {
       </button>`)}
     </div>
 
+    <div class="lista-ferramentas" key=${categoria || 'todas'}>
     ${mostrandoTudo && favs.length > 0 && html`<div class="secao">
       <div class="secao-titulo"><${Icone} nome="estrela" tam=${14} /> Favoritas</div>
       <div class="grade-ferramentas">${favs.map(cartao)}</div>
@@ -124,8 +125,8 @@ export function Inicio({ categoria, aoCategoria }) {
           <div class="grade-ferramentas">${FERRAMENTAS.filter((f) => f.categoria === c.id).map(cartao)}</div>
         </div>`)}
 
-    ${mostrandoTudo && html`<${Recentes} />`}
+    </div>
 
-    <footer class="rodape-pagina"><${Credito} classe="so-movel-credito" /></footer>
+    ${mostrandoTudo && html`<${Recentes} />`}
   </div>`;
 }

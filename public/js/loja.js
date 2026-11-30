@@ -43,14 +43,16 @@ let idToast = 0;
 export function avisar(texto, tipo = 'info', { titulo, duracao } = {}) {
   idToast += 1;
   const id = idToast;
-  mudar((e) => { e.toasts = [...e.toasts.slice(-3), { id, texto, tipo, titulo }]; });
   const ms = duracao != null ? duracao : tipo === 'erro' ? 8000 : 4200;
+  mudar((e) => { e.toasts = [...e.toasts.slice(-3), { id, texto, tipo, titulo, ms }]; });
   if (ms > 0) setTimeout(() => fecharAviso(id), ms);
   return id;
 }
 
 export function fecharAviso(id) {
-  mudar((e) => { e.toasts = e.toasts.filter((t) => t.id !== id); });
+  // primeiro desliza para fora; some de verdade logo depois
+  mudar((e) => { e.toasts = e.toasts.map((t) => (t.id === id ? { ...t, saindo: true } : t)); });
+  setTimeout(() => mudar((e) => { e.toasts = e.toasts.filter((t) => t.id !== id); }), 200);
 }
 
 /* ---------------- HTTP ---------------- */

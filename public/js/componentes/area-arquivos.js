@@ -2,6 +2,7 @@ import { html, useRef, cx, plural, tamanho, corDaExtensao, extensao } from '../l
 import { Icone } from '../icones.js';
 import { Miniatura } from '../pdfvisual.js';
 import { useOrdenavel } from '../arrastar.js';
+import { useFlip } from '../movimento.js';
 import { Anel } from './base.js';
 import { abrirVisualizador } from './visualizador.js';
 
@@ -64,6 +65,7 @@ export function AreaArquivos({ ferramenta: f, arquivos, ids, setIds, aoRemover, 
   const grade = useRef(null);
   const ordenavel = Boolean(f.ordenavel) && arquivos.length > 1;
   useOrdenavel({ container: grade, ordem: ids, aoMudar: setIds, ativo: ordenavel });
+  useFlip(grade);
 
   const totalPaginas = arquivos.reduce((s, a) => s + (a.paginas || 0), 0);
   const totalBytes = arquivos.reduce((s, a) => s + (a.tamanho || 0), 0);

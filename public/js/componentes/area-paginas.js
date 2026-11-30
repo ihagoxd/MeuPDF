@@ -2,6 +2,7 @@ import { html, useState, useEffect, useRef, cx, plural, preferencias, semExtensa
 import { Icone } from '../icones.js';
 import { Miniatura, tamanhos as lerTamanhos } from '../pdfvisual.js';
 import { useOrdenavel } from '../arrastar.js';
+import { useFlip } from '../movimento.js';
 import { Anel } from './base.js';
 import { SeloEstado } from './area-arquivos.js';
 import { abrirVisualizador } from './visualizador.js';
@@ -247,6 +248,7 @@ function GradeOrganizar({ arquivos, extra, setExtra, largura }) {
   }, [arquivos.map((a) => `${a.id}:${a.estado}`).join('|')]);
 
   const ordem = lista.map((p) => p.chave);
+  useFlip(grade);
   useOrdenavel({
     container: grade,
     ordem,

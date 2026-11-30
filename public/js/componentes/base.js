@@ -2,6 +2,7 @@ import { html, useEffect, useRef, useState, cx, corDaExtensao, extensao } from '
 import { Icone } from '../icones.js';
 import { IconeFerramenta } from '../icones-ferramentas.js';
 import { useLoja, fecharAviso, estado as estadoGlobal, api } from '../loja.js';
+import { useSaida } from '../movimento.js';
 
 /* ---------------- rotas (#/...) ---------------- */
 
@@ -31,10 +32,11 @@ export function Toasts() {
   const { toasts } = useLoja();
   const icone = { ok: 'okCirculo', erro: 'erro', aviso: 'alerta', info: 'info' };
   return html`<div class="toasts" role="status" aria-live="polite">
-    ${toasts.map((t) => html`<div class=${`toast ${t.tipo}`} key=${t.id}>
+    ${toasts.map((t) => html`<div class=${cx('toast', t.tipo, t.saindo && 'saindo')} key=${t.id}>
       <${Icone} nome=${icone[t.tipo] || 'info'} tam=${18} />
       <div class="texto">${t.titulo && html`<strong>${t.titulo}</strong>`}${t.texto}</div>
       <button class="btn-icone p" onClick=${() => fecharAviso(t.id)} aria-label="Fechar aviso"><${Icone} nome="x" tam=${15} /></button>
+      ${t.ms > 0 && html`<span class="toast-tempo" style=${`animation-duration:${t.ms}ms`}></span>`}
     </div>`)}
   </div>`;
 }
@@ -42,17 +44,18 @@ export function Toasts() {
 /* ---------------- diálogo ---------------- */
 
 export function Dialogo({ titulo, aoFechar, children, rodape, classe = '', icone }) {
+  const [saindo, fechar] = useSaida(aoFechar);
   useEffect(() => {
-    const tecla = (e) => { if (e.key === 'Escape' && aoFechar) { e.stopPropagation(); aoFechar(); } };
+    const tecla = (e) => { if (e.key === 'Escape' && aoFechar) { e.stopPropagation(); fechar(); } };
     window.addEventListener('keydown', tecla, true);
     return () => window.removeEventListener('keydown', tecla, true);
-  }, [aoFechar]);
-  return html`<div class="capa" onMouseDown=${(e) => { if (e.target === e.currentTarget && aoFechar) aoFechar(); }}>
+  }, [aoFechar, saindo]);
+  return html`<div class=${cx('capa', saindo && 'saindo')} onMouseDown=${(e) => { if (e.target === e.currentTarget && aoFechar) fechar(); }}>
     <div class=${cx('dialogo', classe)} role="dialog" aria-modal="true" aria-label=${titulo}>
       <div class="dialogo-cab">
         ${icone}
         <h3>${titulo}</h3>
-        ${aoFechar && html`<button class="btn-icone" onClick=${aoFechar} aria-label="Fechar"><${Icone} nome="x" /></button>`}
+        ${aoFechar && html`<button class="btn-icone" onClick=${fechar} aria-label="Fechar"><${Icone} nome="x" /></button>`}
       </div>
       ${children}
       ${rodape && html`<div class="dialogo-rodape">${rodape}</div>`}
@@ -64,8 +67,11 @@ export function Dialogo({ titulo, aoFechar, children, rodape, classe = '', icone
 
 export const INSTAGRAM = 'https://www.instagram.com/ihagomartins1/';
 
-/** "Desenvolvido por Ihago Martins" — leva ao Instagram. */
-export function Credito({ classe = '' }) {
+/**
+ * "Desenvolvido por Ihago Martins" — leva ao Instagram.
+ * empilhado: "Desenvolvido por:" em cima e o nome embaixo (topo do celular).
+ */
+export function Credito({ classe = '', empilhado = false }) {
   const clicar = (e) => {
     const s = estadoGlobal.sistema;
     // na janela do app o link abriria no perfil isolado do MeuPDF; vai para o navegador de sempre
@@ -73,7 +79,9 @@ export function Credito({ classe = '' }) {
   };
   return html`<a class=${cx('credito', classe)} href=${INSTAGRAM} target="_blank" rel="noopener noreferrer"
       title="Abrir o Instagram @ihagomartins1" onClick=${clicar}>
-    <span>Desenvolvido por <strong>Ihago Martins</strong></span>
+    ${empilhado
+      ? html`<span>Desenvolvido por:</span><strong>Ihago Martins</strong>`
+      : html`<span>Desenvolvido por <strong>Ihago Martins</strong></span>`}
   </a>`;
 }
 

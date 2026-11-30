@@ -22,7 +22,8 @@ export function Alternar({ ligado, aoMudar, titulo, ajuda }) {
 }
 
 export function Segmentado({ valor, opcoes, aoMudar, rotulo }) {
-  return html`<div class="segmentado" role="radiogroup" aria-label=${rotulo}>
+  const idx = Math.max(0, opcoes.findIndex((o) => String(o.valor) === String(valor)));
+  return html`<div class="segmentado deslizante" role="radiogroup" aria-label=${rotulo} style=${`--n:${opcoes.length};--idx:${idx}`}>
     ${opcoes.map((o) => html`<button key=${o.valor} type="button" role="radio" aria-checked=${String(valor) === String(o.valor)}
       class=${cx(String(valor) === String(o.valor) && 'ativo')} onClick=${() => aoMudar(o.valor)} title=${o.dica || ''}>${o.rotulo}</button>`)}
   </div>`;

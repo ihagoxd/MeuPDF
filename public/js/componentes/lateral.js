@@ -2,6 +2,7 @@ import { html, useState, cx } from '../lib.js';
 import { Icone } from '../icones.js';
 import { CATEGORIAS } from '../catalogo.js';
 import { ir, Credito } from './base.js';
+import { trocarComRevelar } from '../movimento.js';
 
 function lerTema() {
   try { return localStorage.getItem('meupdf-tema') || 'sistema'; } catch (_) { return 'sistema'; }
@@ -16,7 +17,11 @@ function aplicarTema(tema) {
 
 export function Lateral({ rota, aoBuscar, categoria, aoCategoria }) {
   const [tema, setTema] = useState(lerTema());
-  const trocarTema = (t) => { setTema(t); aplicarTema(t); };
+  const trocarTema = (t, e) => {
+    if (t === tema) return;
+    setTema(t);
+    trocarComRevelar(() => aplicarTema(t), e);
+  };
   const naInicio = rota.tela === 'inicio';
 
   return html`<aside class="lateral">
@@ -58,10 +63,10 @@ export function Lateral({ rota, aoBuscar, categoria, aoCategoria }) {
         <${Icone} nome="escudo" tam=${18} />
         <div>100% no seu computador<small>Nenhum arquivo sai daqui</small></div>
       </div>
-      <div class="tema-alternador" role="radiogroup" aria-label="Tema">
-        <button class=${cx(tema === 'claro' && 'ativo')} onClick=${() => trocarTema('claro')} title="Tema claro" aria-label="Tema claro"><${Icone} nome="sol" tam=${16} /></button>
-        <button class=${cx(tema === 'sistema' && 'ativo')} onClick=${() => trocarTema('sistema')} title="Igual ao Windows" aria-label="Tema do sistema"><${Icone} nome="monitor" tam=${16} /></button>
-        <button class=${cx(tema === 'escuro' && 'ativo')} onClick=${() => trocarTema('escuro')} title="Tema escuro" aria-label="Tema escuro"><${Icone} nome="lua" tam=${16} /></button>
+      <div class="tema-alternador" role="radiogroup" aria-label="Tema" style=${`--idx:${['claro', 'sistema', 'escuro'].indexOf(tema)}`}>
+        <button class=${cx(tema === 'claro' && 'ativo')} onClick=${(e) => trocarTema('claro', e)} title="Tema claro" aria-label="Tema claro"><${Icone} nome="sol" tam=${16} /></button>
+        <button class=${cx(tema === 'sistema' && 'ativo')} onClick=${(e) => trocarTema('sistema', e)} title="Igual ao Windows" aria-label="Tema do sistema"><${Icone} nome="monitor" tam=${16} /></button>
+        <button class=${cx(tema === 'escuro' && 'ativo')} onClick=${(e) => trocarTema('escuro', e)} title="Tema escuro" aria-label="Tema escuro"><${Icone} nome="lua" tam=${16} /></button>
       </div>
       <${Credito} />
     </div>

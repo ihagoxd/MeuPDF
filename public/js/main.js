@@ -1,6 +1,6 @@
-import { html, render, useState, useEffect } from './lib.js';
+import { html, render, useState, useEffect, useRef } from './lib.js';
 import { useLoja, conectarEventos, carregarSistema, avisar } from './loja.js';
-import { useRota, useAtalho, Toasts, ir } from './componentes/base.js';
+import { useRota, useAtalho, Toasts, ir, Credito } from './componentes/base.js';
 import { Lateral } from './componentes/lateral.js';
 import { Inicio } from './componentes/inicio.js';
 import { Paleta } from './componentes/paleta.js';
@@ -42,6 +42,14 @@ function App() {
 
   const emFerramenta = rota.tela === 'f';
 
+  // direção da animação da troca de tela (calculada só quando a tela muda)
+  const chave = `${rota.tela}/${rota.param || ''}`;
+  const prof = emFerramenta ? 1 : 0;
+  const nav = useRef({ chave, prof, direcao: 'inicio' });
+  if (nav.current.chave !== chave) {
+    nav.current = { chave, prof, direcao: prof > nav.current.prof ? 'frente' : prof < nav.current.prof ? 'volta' : 'lado' };
+  }
+
   return html`<div class=${emFerramenta ? 'app em-ferramenta' : 'app'}>
     <${Lateral} rota=${rota} aoBuscar=${() => setPaleta(true)} categoria=${categoria} aoCategoria=${setCategoria} />
     <${TopoMovel} rota=${rota} aoBuscar=${() => setPaleta(true)} />
@@ -49,7 +57,7 @@ function App() {
       ${sistema && !conectado && html`<div class="pagina" style="padding-bottom:0">
         <div class="alerta aviso">Sem conexão com o MeuPDF. Tentando de novo... Se o programa foi fechado, abra o MeuPDF outra vez.</div>
       </div>`}
-      ${tela}
+      <div class=${`tela tela-${nav.current.direcao}`} key=${chave}>${tela}</div>
     </main>
     <${AbasMovel} rota=${rota} aoBuscar=${() => setPaleta(true)} aoInicio=${() => setCategoria(null)} />
     ${paleta && html`<${Paleta} aoFechar=${() => setPaleta(false)} />`}
@@ -68,7 +76,8 @@ function TopoMovel({ rota, aoBuscar }) {
       : html`<a class="marca" href="#/" aria-label="MeuPDF">
           <img class="marca-logo" src="/icones/meupdf.svg" alt="" />
           <span class="marca-nome"><b>Meu</b>PDF</span>
-        </a>`}
+        </a>
+        <${Credito} classe="credito-topo" empilhado />`}
     <button class="btn-icone" onClick=${aoBuscar} aria-label="Procurar ferramenta"><${Icone} nome="busca" tam=${20} /></button>
   </header>`;
 }
