@@ -418,6 +418,9 @@ function finalizar(p, area, doc) {
   else if (L.every((l) => relX0(l) > 3 && Math.abs(centro(l) - centroArea(l)) <= Math.max(3.5, l.tamanho * 0.3))) p.alinhamento = 'centro';
   else if (n >= 2 && L.every((l) => Math.abs(centro(l) - centro(primeira)) <= 3) && L.some((l) => Math.abs(l.x0 - primeira.x0) > 3)) p.alinhamento = 'centro';
   else p.alinhamento = 'esquerda';
+  // texto centralizado (título, faixa): cada linha fica como no PDF; a caixa no Word
+  // costuma ser um pouco mais larga e o título quebraria uma palavra depois
+  if (p.alinhamento === 'centro') for (const l of meio) if (l.juntar === ' ') l.juntar = 'quebra';
 
   // recuos (relativos à área)
   p.recuoDir = 0;
@@ -450,14 +453,11 @@ function finalizar(p, area, doc) {
     const folgaMin = quebraSozinho ? 2 : Math.max(4, (p.x1 - p.x0) * 0.04);
     if (p.x1 > area.x1 - folgaMin && p.alinhamento !== 'justificado') p.recuoDir = Math.min(p.recuoDir, area.x1 - p.x1 - folgaMin);
   }
-  // "4. À parte autora..." com as linhas de baixo voltando à margem: é parágrafo
-  // numerado comum (o vão depois do número é só o espaço esticado do justificado)
-  if (primeira.marcador && n >= 2 && L.slice(1).every((l) => l.x0 < primeira.marcador.textoX - 3)) {
-    const s1 = primeira.segmentos[1];
-    if (s1 && !/^\s/.test(s1.texto)) s1.texto = ` ${s1.texto}`;
-    delete primeira.marcador;
-  }
-  if (primeira.marcador) {
+  // "c)<tab>A antecipação..." com as linhas de baixo voltando à margem: o marcador
+  // e a tabulação ficam, mas sem o recuo pendurado (o modelo comum de pedidos)
+  const voltaAMargem = primeira.marcador && n >= 2 && L.slice(1).every((l) => l.x0 < primeira.marcador.textoX - 3);
+  if (voltaAMargem) p.marcador = primeira.marcador;
+  else if (primeira.marcador) {
     // lista: marcador pendurado e o texto alinhado na tabulação
     const textoX = primeira.marcador.textoX;
     p.marcador = primeira.marcador;
