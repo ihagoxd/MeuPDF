@@ -440,13 +440,13 @@ function apagar(rgba, w, h, escala, caixas, papel) {
  * @param {{x0:number,y0:number,x1:number,y1:number}[]} ignorar  bordas de tabela, sublinhados... (pontos)
  * @returns {{x0:number,y0:number,x1:number,y1:number}[]} em pontos
  */
-function regioesComTinta(rgba, w, h, escala, papel, { ignorar = [], ruido = false } = {}) {
+function regioesComTinta(rgba, w, h, escala, papel, { ignorar = [], ruido = false, limiar = null } = {}) {
   const passo = Math.max(2, Math.round(escala * 1.5));
   const gw = Math.ceil(w / passo);
   const gh = Math.ceil(h / passo);
   const contagem = new Uint16Array(gw * gh);
   const [pr, pg, pb] = papel;
-  const limite = ruido ? 48 : 26;
+  const limite = limiar != null ? limiar : ruido ? 48 : 26;
   for (let y = 0; y < h; y += 1) {
     const linha = Math.floor(y / passo) * gw;
     let o = y * w * 4;
@@ -535,6 +535,23 @@ function regioesComTinta(rgba, w, h, escala, papel, { ignorar = [], ruido = fals
     caixas = saida;
   }
   return caixas;
+}
+
+/**
+ * Tem traço escuro de verdade (letra, desenho) no miolo da página? O alto e o pé
+ * ficam de fora: papel timbrado em imagem tem faixa e ícones escuros ali.
+ */
+function temTintaEscura(rgba, w, h) {
+  let escuros = 0;
+  let total = 0;
+  for (let y = Math.floor(h * 0.12); y < h * 0.88; y += 3) {
+    for (let x = Math.floor(w * 0.08); x < w * 0.92; x += 3) {
+      const i = (y * w + x) * 4;
+      total += 1;
+      if (Math.min(rgba[i], rgba[i + 1], rgba[i + 2]) < 150) escuros += 1;
+    }
+  }
+  return escuros / total > 0.002;
 }
 
 /** Muitas cores diferentes = foto (JPEG); poucas = logo, desenho, assinatura (PNG, sem borrão). */
@@ -850,7 +867,10 @@ async function lerPagina(doc, n, { alvo = 'word', ocr: usarOcr = true, idioma = 
   let itens = visiveis;
   let papel = [255, 255, 255];
 
-  if (fotoGrande && letrasVisiveis < 20) {
+  // Foto do papel tem letra escura dentro da imagem; uma marca d'água grande e
+  // clarinha numa página de pouco texto (a última da petição) não é digitalização.
+  const pareceDigitalizada = fotoGrande && letrasVisiveis < 20 && temTintaEscura(rgba, w, h);
+  if (pareceDigitalizada) {
     papel = corDoPapel(rgba, w, h);
     const letrasInvisiveis = invisiveis.reduce((s, it) => s + it.texto.replace(/\s/g, '').length, 0);
     let lidos = [];
@@ -895,7 +915,7 @@ async function lerPagina(doc, n, { alvo = 'word', ocr: usarOcr = true, idioma = 
     for (const s of t.usados.segmentos) ignorar.push(caixaDoSegmento(s, formas.horizontais.includes(s) ? 'h' : 'v'));
     for (const r of t.usados.retangulos) ignorar.push(r);
     // depois, as tabelas sem linhas (colunas de texto alinhadas, como num extrato)
-    const sb = acharTabelasSemBorda(livres, { horizontais: t.horizontais, retangulos: t.retangulos });
+    const sb = acharTabelasSemBorda(livres, { horizontais: t.horizontais, retangulos: t.retangulos, altura });
     tabelas.push(...sb.tabelas);
     livres = sb.livres;
     for (const s of sb.usados.segmentos) ignorar.push(caixaDoSegmento(s, 'h'));
@@ -941,8 +961,17 @@ async function lerPagina(doc, n, { alvo = 'word', ocr: usarOcr = true, idioma = 
   const figuras = [];
   for (const c of caixas) figuras.push(await recortar(rgba, w, h, escala, c, 'auto', escaneada ? papel : null));
 
+  // Marca d'água e fundo bem clarinhos (quase branco, abaixo do limiar normal): só as
+  // grandes, fora das figuras já achadas. Ficam atrás do texto, sem tirá-lo do lugar.
+  if (!escaneada) {
+    const claras = regioesComTinta(rgba, w, h, escala, papel, { ignorar: [...ignorar, ...caixas], limiar: 5 })
+      .filter((c) => (c.x1 - c.x0) * (c.y1 - c.y0) >= paginaToda * 0.02
+        && !caixas.some((o) => Math.min(o.x1, c.x1) - Math.max(o.x0, c.x0) > 0 && Math.min(o.y1, c.y1) - Math.max(o.y0, c.y0) > 0));
+    for (const c of claras.slice(0, 4)) figuras.push({ ...(await recortar(rgba, w, h, escala, c, 'auto', null)), clara: true });
+  }
+
   // digitalizada sem texto reconhecido (OCR desligado ou sem os dados do OCR): fica só como imagem
-  const semTexto = fotoGrande && letrasVisiveis < 20 && !escaneada;
+  const semTexto = pareceDigitalizada && !escaneada;
   return { numero: n, largura, altura, itens: livres, todosItens: itens, tabelas, figuras, escaneada, semTexto };
 }
 

@@ -295,10 +295,13 @@ function montarTabela(run, cols, fileiras, horizontais, faixas) {
 
 /**
  * @param {any[]} itens  trechos de texto livres (fora das tabelas com borda)
- * @param {{horizontais:any[], retangulos:any[]}} formas  o que sobrou das formas
+ * @param {{horizontais?:any[], retangulos?:any[], altura?:number}} formas  o que sobrou das formas e a altura da página
  */
-function acharTabelasSemBorda(itens, { horizontais = [], retangulos = [] } = {}) {
-  const linhas = linhasDe(itens.filter((it) => it.texto.trim()));
+function acharTabelasSemBorda(itens, { horizontais = [], retangulos = [], altura = 0 } = {}) {
+  // o pé e o alto da página são do rodapé e do cabeçalho (endereços, telefones lado a
+  // lado parecem tabela, mas se repetem em toda página e não entram no corpo)
+  const noCorpo = (it) => !altura || (it.base > altura * 0.06 && it.base < altura * 0.92);
+  const linhas = linhasDe(itens.filter((it) => it.texto.trim() && noCorpo(it)));
   const tabelas = [];
   const usadosItens = new Set();
   const usadosSeg = new Set();

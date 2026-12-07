@@ -581,6 +581,23 @@ function separarCabecalhoRodape(paginas) {
     const figs = new Set(c.figuras.filter((x) => repetidas.has(x.chave)).map((x) => x.f));
     p.figuras = p.figuras.filter((f) => !figs.has(f));
   });
+
+  // O Word repete o cabeçalho e o rodapé em toda página: o que estiver na mesma faixa
+  // numa página diferente (a última, com o timbre montado em texto, por exemplo)
+  // apareceria duas vezes, um por cima do outro.
+  const faixa = (f, zona) => {
+    if (!f) return null;
+    const ys = [...f.linhas.map((l) => (zona === 'topo' ? l.fundo : l.topo)), ...f.figuras.map((g) => (zona === 'topo' ? g.y1 : g.y0))];
+    return ys.length ? (zona === 'topo' ? Math.max(...ys) : Math.min(...ys)) : null;
+  };
+  const fimCab = faixa(cabecalho, 'topo');
+  const inicioRod = faixa(rodape, 'base');
+  paginas.forEach((p, i) => {
+    const cab = fimCab != null && !(i === 0 && cabecalho.primeiraSem) ? fimCab + 1 : -Infinity;
+    const rod = inicioRod != null && !(i === 0 && rodape.primeiraSem) ? inicioRod - 1 : Infinity;
+    p.itens = p.itens.filter((it) => { const m = (it.topo + it.fundo) / 2; return m > cab && m < rod; });
+    p.figuras = p.figuras.filter((g) => g.y1 > cab && g.y0 < rod);
+  });
   return { cabecalho, rodape };
 }
 
@@ -640,6 +657,8 @@ function estruturarPagina(p, doc, area) {
   for (const f of p.figuras) {
     const fa = (f.x1 - f.x0) * (f.y1 - f.y0);
     if (fa >= areaPagina * 0.6) { flutuantes.push({ ...f, modo: 'atras' }); continue; }
+    // marca d'água / fundo clarinho: atrás, e o texto por cima continua no fluxo
+    if (f.clara) { flutuantes.push({ ...f, modo: 'atras' }); continue; }
     // na margem, fora da área do texto (carimbo vertical do e-SAJ, faixa lateral): solta no lugar
     if (f.x0 >= area.x1 - 2 || f.x1 <= area.x0 + 2) { flutuantes.push({ ...f, modo: 'atras' }); continue; }
     let dentro = itens.filter((it) => itemDentro(it, f));
