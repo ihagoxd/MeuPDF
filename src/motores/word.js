@@ -182,8 +182,10 @@ function pPrXml(o) {
   const antes = Math.max(0, tw(o.antes || 0));
   const depois = Math.max(0, tw(o.depois || 0));
   s += `<w:spacing w:before="${antes}" w:after="${depois}" ${o.linha ? `w:line="${Math.max(20, tw(o.linha))}" w:lineRule="exact"` : 'w:line="240" w:lineRule="auto"'}/>`;
-  if (o.esq || o.dir || o.primeira) {
-    const prim = o.primeira || 0;
+  const ruido = (v) => (Math.abs(v || 0) < 0.45 ? 0 : v);
+  if (ruido(o.esq) || ruido(o.dir) || ruido(o.primeira)) {
+    const prim = ruido(o.primeira);
+    o = { ...o, esq: ruido(o.esq), dir: ruido(o.dir) };
     s += `<w:ind w:left="${tw(o.esq || 0)}" w:right="${tw(o.dir || 0)}" ${prim < 0 ? `w:hanging="${tw(-prim)}"` : `w:firstLine="${tw(prim)}"`}/>`;
   }
   if (o.jc) s += `<w:jc w:val="${o.jc}"/>`;

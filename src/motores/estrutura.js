@@ -18,6 +18,26 @@ function mediana(v) {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
+/** Mediana dos valores que caem perto de m (a moda com precisão de fração de ponto). */
+function refinar(valores, m, tol = 1) {
+  const perto = valores.filter((v) => Math.abs(v - m) <= tol);
+  return perto.length ? mediana(perto) : m;
+}
+
+/**
+ * Margem de documento é número redondo (2 cm, 2,5 cm, 3 cm, 1"): o valor medido
+ * vai para o múltiplo de 0,25 cm ou de 1/8" mais perto, se estiver a menos de 0,7 pt.
+ * Meio ponto a mais de largura já faz o Word encaixar outra palavra na linha.
+ */
+function margemRedonda(m) {
+  let melhor = m;
+  let dif = 0.7;
+  for (let k = 1; k <= 48; k += 1) {
+    for (const c of [(k * 72 * 0.25) / 2.54, k * 9]) if (Math.abs(c - m) < dif) { dif = Math.abs(c - m); melhor = c; }
+  }
+  return melhor;
+}
+
 function moda(valores, passo = 1) {
   const c = new Map();
   for (const v of valores) { const k = Math.round(v / passo); c.set(k, (c.get(k) || 0) + 1); }
@@ -429,6 +449,13 @@ function finalizar(p, area, doc) {
     const quebraSozinho = n >= 2 && naturais;
     const folgaMin = quebraSozinho ? 2 : Math.max(4, (p.x1 - p.x0) * 0.04);
     if (p.x1 > area.x1 - folgaMin && p.alinhamento !== 'justificado') p.recuoDir = Math.min(p.recuoDir, area.x1 - p.x1 - folgaMin);
+  }
+  // "4. À parte autora..." com as linhas de baixo voltando à margem: é parágrafo
+  // numerado comum (o vão depois do número é só o espaço esticado do justificado)
+  if (primeira.marcador && n >= 2 && L.slice(1).every((l) => l.x0 < primeira.marcador.textoX - 3)) {
+    const s1 = primeira.segmentos[1];
+    if (s1 && !/^\s/.test(s1.texto)) s1.texto = ` ${s1.texto}`;
+    delete primeira.marcador;
   }
   if (primeira.marcador) {
     // lista: marcador pendurado e o texto alinhado na tabulação
@@ -864,12 +891,20 @@ function estruturar(lido) {
     const lp = longas(ls);
     let x0;
     let x1;
+    let justo = false;
     if (lp.length >= 3) {
-      x0 = moda(lp.map((l) => l.x0), 1);
+      x0 = refinar(lp.map((l) => l.x0), moda(lp.map((l) => l.x0), 1));
       x1 = moda(lp.map((l) => l.x1), 1);
       // texto justificado: muitas linhas acabam no mesmo ponto; texto solto à direita: vale a mais comprida
       const noPonto = lp.filter((l) => Math.abs(l.x1 - x1) <= 1.5).length;
       if (noPonto < Math.max(3, lp.length * 0.35)) x1 = Math.max(...lp.map((l) => l.x1));
+      else {
+        // o fim das linhas justificadas oscila meio ponto no PDF: vale o meio delas
+        x1 = refinar(lp.map((l) => l.x1), x1, 1.5);
+        justo = true;
+      }
+      // a esquerda já vem exata da medida (o começo das linhas não oscila); a direita oscila
+      x1 = p.largura - margemRedonda(p.largura - x1);
     } else if (p.tabelas.length) {
       // página quase só de tabela (extrato): as margens vêm do texto e da tabela
       const caixas = [...ls, ...p.tabelas.map((t) => t.conteudo || t)];
@@ -887,7 +922,8 @@ function estruturar(lido) {
     if (x0 == null) x0 = ls.length ? Math.min(...ls.map((l) => l.x0)) : p.largura * 0.1;
     if (x1 == null) x1 = ls.length ? Math.max(...ls.map((l) => l.x1)) : p.largura * 0.9;
     // linhas que passam um pouco da borda mais comum alargam a área (senão o Word quebraria antes)
-    if (lp.length) x1 = Math.max(x1, ...lp.map((l) => l.x1).filter((v) => v - x1 < 6));
+    // (no justificado, passar menos de 1,5 pt é a oscilação normal do fim da linha)
+    if (lp.length) x1 = Math.max(x1, ...lp.map((l) => l.x1).filter((v) => v - x1 < 6 && (!justo || v - x1 > 1.5)));
     x0 = Math.max(6, Math.min(x0, p.largura * 0.4));
     x1 = Math.min(p.largura - 6, Math.max(x1, x0 + 50));
     return { x0, x1 };
